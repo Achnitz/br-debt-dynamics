@@ -1,0 +1,30 @@
+[project]
+name = "br-debt-dynamics"
+version = "0.1.0"
+description = "Brazilian public debt sustainability dashboard (r < g) built on Banco Central do Brasil SGS data"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "python-bcb>=0.3",
+    "pandas>=2.1",
+    "pyarrow>=15",
+    "plotly>=5.20",
+    "streamlit>=1.35",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: tests that download live data from the BCB SGS API"]
+addopts = "-m 'not network'"

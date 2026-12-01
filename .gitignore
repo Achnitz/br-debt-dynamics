@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Data cache (only the small committed sample is tracked)
+data/*
+!data/sample.parquet
+!data/.gitkeep
+
+# OS / editor
+.DS_Store
+.vscode/
