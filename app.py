@@ -455,7 +455,8 @@ def footer(updated, source: str) -> None:
     when = f"{updated:%d/%m/%Y %H:%M} UTC" if updated else "—"
     st.caption(
         f"**{tr('sources')}:** Banco Central do Brasil, SGS — {codes}.  \n"
-        f"**{tr('updated')}:** {when}. MIT License."
+        f"**{tr('updated')}:** {when}. "
+        "[github.com/Achnitz/br-debt-dynamics](https://github.com/Achnitz/br-debt-dynamics) · MIT"
     )
     if source == "sample":
         st.warning(tr("sample_warn"))

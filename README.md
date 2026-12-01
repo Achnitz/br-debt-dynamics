@@ -57,7 +57,7 @@ The interface switches between Portuguese and English.
 Requires Python 3.11+.
 
 ```bash
-git clone <this repository>
+git clone https://github.com/Achnitz/br-debt-dynamics.git
 cd br-debt-dynamics
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
