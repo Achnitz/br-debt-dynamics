@@ -1,5 +1,9 @@
 # br-debt-dynamics
 
+[![Open the app](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app)
+
+**Live app:** https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app
+
 **Is Brazil's public debt on a sustainable path?** A dashboard of the
 interest–growth differential (r − g), the debt-stabilising primary balance
 and 10-year debt projections, built only on public Banco Central do Brasil
@@ -85,6 +89,10 @@ The tests check the identities the methodology relies on:
 - sign agreement of nominal and real differentials in the data.
 
 ### Deploy on Streamlit Community Cloud
+
+The app is deployed at
+<https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app>. To deploy
+your own copy:
 
 1. Push the repository to GitHub.
 2. On [share.streamlit.io](https://share.streamlit.io), create an app pointing
@@ -192,6 +200,8 @@ Usa apenas dados públicos do SGS do Banco Central.
 - A decomposição anual (v1.1) mostra que o efeito juros eleva a dívida
   líquida em 2 a 5 p.p. do PIB por ano. O ajuste patrimonial é dominado pelo
   câmbio.
+
+**App online:** https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app
 
 **Como rodar:**
 - `pip install -e ".[dev]"`
