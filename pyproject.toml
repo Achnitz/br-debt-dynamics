@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+paper = ["markdown>=3.5", "playwright>=1.40"]
 
 [build-system]
 requires = ["setuptools>=77"]

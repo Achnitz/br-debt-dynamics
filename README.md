@@ -2,7 +2,8 @@
 
 [![Open the app](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app)
 
-**Live app:** https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app
+**Live app:** https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app ·
+**Paper (PT):** [docs/paper.md](docs/paper.md) · [PDF](docs/paper.pdf)
 
 **Is Brazil's public debt on a sustainable path?** A dashboard of the
 interest–growth differential (r − g), the debt-stabilising primary balance
@@ -171,6 +172,27 @@ Full equations and caveats: [docs/methodology.md](docs/methodology.md).
 - **Not a forecast.** This is an educational sensitivity tool, not an official
   forecast. See the National Treasury and the IFI for official projections.
 
+## Paper
+
+The analysis is written up as an academic-style paper, in Portuguese, with
+an English abstract:
+[*Sustentabilidade da dívida pública brasileira e a condição r < g*](docs/paper.md)
+([PDF](docs/paper.pdf)).
+
+It covers:
+- a literature review (Domar, Bohn, Blanchard, Escolano);
+- the methodology;
+- data construction;
+- results with four figures;
+- limitations and a research agenda.
+
+To rebuild the PDF from the Markdown source:
+
+```bash
+pip install -e ".[paper]" && playwright install chromium
+python scripts/build_paper.py
+```
+
 ## Project layout
 
 ```
@@ -181,6 +203,8 @@ src/br_debt/debt.py     identities: implicit rate, r − g, pb*, primary gap
 src/br_debt/projection.py  scenarios, Monte Carlo, fan chart
 src/br_debt/decomposition.py  annual decomposition of debt changes (v1.1)
 docs/methodology.md     full methodology
+docs/paper.md, paper.pdf  academic paper (PT, English abstract)
+scripts/build_paper.py  rebuilds the paper PDF
 tests/                  pytest suite
 ```
 
@@ -218,7 +242,8 @@ O app tem versões em português e inglês.
 - A ferramenta é educacional e não substitui as projeções do Tesouro Nacional
   e da IFI.
 
-A metodologia completa, em inglês, está em
+O artigo completo, em português, está em [docs/paper.md](docs/paper.md)
+([PDF](docs/paper.pdf)). A metodologia, em inglês, está em
 [docs/methodology.md](docs/methodology.md).
 
 ## References
