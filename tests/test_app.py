@@ -32,3 +32,13 @@ def test_language_toggle(app):
     app.segmented_control(key="lang").set_value("en").run()
     assert not app.exception
     assert app.title[0].value == "Brazilian public debt dynamics"
+
+
+def test_choices_survive_language_switch(app):
+    app.radio(key="sim_concept__pt").set_value("gross").run()
+    d0_gross = app.slider(key="sl_d0").value
+    app.segmented_control(key="lang").set_value("en").run()
+    assert not app.exception
+    assert app.radio(key="sim_concept__en").value == "gross"
+    assert app.radio(key="h_concept__en").value == "net"
+    assert app.slider(key="sl_d0").value == d0_gross

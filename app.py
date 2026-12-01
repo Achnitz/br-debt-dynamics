@@ -246,6 +246,26 @@ def line(x, y, name, color, width=2.0, dash=None, hover="%{y:.1f}%"):
 # --------------------------------------------------------------------------- #
 
 
+def sticky_radio(store: str, label: str, options: list[str], on_change=None) -> str:
+    """Horizontal radio whose choice survives a language switch.
+
+    Streamlit recreates a widget when its label changes, which drops a keyed
+    value. The choice is kept in ``st.session_state[store]`` instead, and the
+    widget key includes the language.
+    """
+    if store not in st.session_state:
+        st.session_state[store] = options[0]
+    choice = st.radio(
+        label, options, index=options.index(st.session_state[store]),
+        format_func=tr, horizontal=True, key=f"{store}__{lang()}",
+    )
+    if choice != st.session_state[store]:
+        st.session_state[store] = choice
+        if on_change:
+            on_change()
+    return choice
+
+
 def tab_history(ind: pd.DataFrame) -> None:
     last = ind.dropna(subset=["gap_net"]).iloc[-1]
     c = st.columns(4)
@@ -256,8 +276,7 @@ def tab_history(ind: pd.DataFrame) -> None:
     st.caption(f"{tr('last_obs')}: {last.name:%m/%Y} · {tr('net')}")
 
     # 1. r vs g
-    mode = st.radio(tr("measure"), [tr("real"), tr("nominal")], horizontal=True, key="h_measure")
-    real = mode == tr("real")
+    real = sticky_radio("h_measure", tr("measure"), ["real", "nominal"]) == "real"
     rcol, gcol, rg = ("r", "g", "rg_real") if real else ("i", "gamma", "rg_nominal")
     x = ind[[rcol, gcol]].dropna()
     fig = go.Figure()
@@ -269,8 +288,7 @@ def tab_history(ind: pd.DataFrame) -> None:
     st.caption(tr("h1_note"))
 
     # 2. primary vs stabilising
-    concept = st.radio(tr("debt_concept"), [tr("net"), tr("gross")], horizontal=True, key="h_concept")
-    k = "net" if concept == tr("net") else "gross"
+    k = sticky_radio("h_concept", tr("debt_concept"), ["net", "gross"])
     y = ind[["pb", f"pb_star_{k}", f"gap_{k}"]].dropna() * 100
     gap = y[f"gap_{k}"]
     fig = go.Figure()
@@ -297,8 +315,7 @@ def tab_history(ind: pd.DataFrame) -> None:
 
 def _apply_scenario(ind: pd.DataFrame) -> None:
     """Callback: reset the sliders to the selected scenario and debt concept."""
-    debt = "net" if st.session_state.sim_concept == "net" else "gross"
-    inp = SCENARIOS[st.session_state.sim_scenario].apply(base_inputs(ind, debt))
+    inp = SCENARIOS[st.session_state.sim_scenario].apply(base_inputs(ind, st.session_state.sim_concept))
     st.session_state.sl_r = round(inp.r * 100, 1)
     st.session_state.sl_g = round(inp.g * 100, 1)
     st.session_state.sl_pb = round(inp.pb * 100, 1)
@@ -313,10 +330,7 @@ def tab_simulator(ind: pd.DataFrame) -> None:
 
     left, right = st.columns([1, 2], gap="large")
     with left:
-        st.radio(
-            tr("debt_concept"), ["net", "gross"], key="sim_concept", horizontal=True,
-            format_func=lambda k: tr(k), on_change=_apply_scenario, args=(ind,),
-        )
+        sticky_radio("sim_concept", tr("debt_concept"), ["net", "gross"], lambda: _apply_scenario(ind))
         st.selectbox(
             tr("scenario"), list(SCENARIOS), key="sim_scenario",
             format_func=lambda k: getattr(SCENARIOS[k], f"label_{lang()}"),
