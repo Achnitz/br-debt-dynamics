@@ -112,9 +112,15 @@ All series come from the Banco Central do Brasil SGS (codes in the README).
    the coverage of DBGG (general government). Differences are small but
    non-zero.
 4. **Deflator.** Real rates use the IPCA rather than the GDP deflator, which
-   is only available quarterly. The nominal/real equivalence in section 1
-   holds exactly only with a common deflator; with IPCA it is an
-   approximation.
+   is only available quarterly. Because both $r$ and $g$ are deflated by the
+   same IPCA, the nominal/real equivalence in section 1 holds exactly: the
+   growth-adjusted factor, the stabilising primary balance and the sign of
+   the differential are the same in nominal and real terms. What is
+   approximate is the *level* of each real variable. IPCA-deflated growth
+   differs from official real GDP growth whenever consumer prices and the GDP
+   deflator diverge: in 2021, for example, it reaches 7.6%, well above
+   official real growth, because the GDP deflator rose faster than the IPCA
+   amid the commodity price shock.
 5. **Timing.** 12-month flows are compared with end-of-period or average
    stocks; small timing mismatches are absorbed by the residual.
 6. **Exogenous r and g.** Projections treat $r$, $g$ and $pb$ as exogenous.
