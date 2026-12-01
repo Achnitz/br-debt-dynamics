@@ -3,7 +3,8 @@
 [![Open the app](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://br-debt-dynamics.streamlit.app)
 
 **Live app:** https://br-debt-dynamics.streamlit.app ·
-**Paper (PT):** [docs/paper.md](docs/paper.md) · [PDF](docs/paper.pdf)
+**Paper (PT):** [docs/paper.md](docs/paper.md) · [PDF](docs/paper.pdf) ·
+**Write-up (PT):** [Substack](https://achnitz.substack.com/p/para-estabilizar-a-divida-o-proximo)
 
 **Is Brazil's public debt on a sustainable path?** A dashboard of the
 interest–growth differential (r − g), the debt-stabilising primary balance
