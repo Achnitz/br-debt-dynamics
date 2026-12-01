@@ -1,7 +1,7 @@
 """Debt-ratio projections: deterministic scenarios and a Monte Carlo fan chart.
 
 All quantities are decimal fractions and annual. Projections use the
-recursion of methodology eq. (1.2) in real terms (eq. 1.4):
+recursion of methodology §1 in real terms:
 
     d[t+1] = d[t] · (1 + r) / (1 + g) − pb
 

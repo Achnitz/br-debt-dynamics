@@ -4,12 +4,11 @@ Every function works in **decimal fractions** (5% = 0.05; a debt ratio of
 70% of GDP = 0.70). The panel built in :mod:`br_debt.data` is in percent;
 :func:`build_indicators` does the conversion once.
 
-Equation numbers refer to ``docs/methodology.md``:
+Section numbers (§) refer to ``docs/methodology.md``:
 
-* (1.2) ``d_t = (1+i)/(1+γ) · d_{t-1} − pb_t``
-* (1.4) ``(1+i)/(1+γ) = (1+r)/(1+g)`` with a common deflator π
-* (3.1) ``pb* = (r − g)/(1 + g) · d_{t-1}``
-* (3.2) primary gap ``= pb* − pb``
+* §1    ``d_t = (1+i)/(1+γ) · d_{t-1} − pb_t``
+* §1    ``(1+i)/(1+γ) = (1+r)/(1+g)`` with a common deflator π (real terms)
+* §3    ``pb* = (r − g)/(1 + g) · d_{t-1}`` and primary gap ``= pb* − pb``
 """
 
 from __future__ import annotations
@@ -80,13 +79,13 @@ def r_minus_g(r: ArrayLike, g: ArrayLike) -> ArrayLike:
     """Interest–growth differential ``r − g`` (§2).
 
     With a common deflator, ``sign(i − γ) = sign(r − g)`` exactly, because
-    ``(1+i)/(1+γ) = (1+r)/(1+g)`` (eq. 1.4) and 1+π > 0.
+    ``(1+i)/(1+γ) = (1+r)/(1+g)`` (§1, real terms) and 1+π > 0.
     """
     return r - g
 
 
 def growth_adjusted_factor(r: ArrayLike, g: ArrayLike) -> ArrayLike:
-    """``(1+r)/(1+g)``: the factor that multiplies last period's ratio in eq. (1.2)."""
+    """``(1+r)/(1+g)``: the factor that multiplies last period's ratio in the §1 recursion."""
     return (1 + r) / (1 + g)
 
 
@@ -96,17 +95,17 @@ def growth_adjusted_factor(r: ArrayLike, g: ArrayLike) -> ArrayLike:
 
 
 def stabilizing_primary(d: ArrayLike, r: ArrayLike, g: ArrayLike) -> ArrayLike:
-    """Debt-stabilising primary balance ``pb* = d · (r − g)/(1 + g)`` (eq. 3.1).
+    """Debt-stabilising primary balance ``pb* = d · (r − g)/(1 + g)`` (§3).
 
     ``d`` is the debt ratio at the start of the period (d_{t-1}). Works with
-    nominal (i, γ) or real (r, g) pairs: by eq. (1.4) the result is the same
+    nominal (i, γ) or real (r, g) pairs: by §1 (real terms) the result is the same
     when both are deflated by the same π.
     """
     return d * (r - g) / (1 + g)
 
 
 def primary_gap(pb_star: ArrayLike, pb: ArrayLike) -> ArrayLike:
-    """Primary gap ``pb* − pb`` (eq. 3.2). Positive = missing fiscal effort, debt rising."""
+    """Primary gap ``pb* − pb`` (§3). Positive = missing fiscal effort, debt rising."""
     return pb_star - pb
 
 
