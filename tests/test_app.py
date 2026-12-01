@@ -42,3 +42,8 @@ def test_choices_survive_language_switch(app):
     assert app.radio(key="sim_concept__en").value == "gross"
     assert app.radio(key="h_concept__en").value == "net"
     assert app.slider(key="sl_d0").value == d0_gross
+
+
+def test_decomposition_split_toggle(app):
+    app.radio(key="h_split__pt").set_value("split_nominal").run()
+    assert not app.exception

@@ -17,6 +17,7 @@ import streamlit as st  # noqa: E402
 
 from br_debt.data import last_updated, load_panel, load_sample, refresh  # noqa: E402
 from br_debt.debt import build_indicators, stabilizing_primary  # noqa: E402
+from br_debt.decomposition import COMPONENTS, decompose  # noqa: E402
 from br_debt.projection import (  # noqa: E402
     SCENARIOS,
     Inputs,
@@ -31,7 +32,7 @@ from br_debt.series import SERIES  # noqa: E402
 # --------------------------------------------------------------------------- #
 # Palette (validated reference palette, light mode)
 # --------------------------------------------------------------------------- #
-BLUE, ORANGE = "#257de0", "#f47230"
+BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 GREY, INK, INK2 = "#8a8a8a", "#191919", "#666666"
 GRID, AXIS = "#e7e7e7", "#c2c2c2"
 CRITICAL, GOOD = "#dc3c3d", "#0aac23"
@@ -105,6 +106,28 @@ T = {
         "(methodology, caveat 1). Treat as an approximation.",
     },
     "h3_title": {"pt": "Dívida bruta e líquida", "en": "Gross and net debt"},
+    "h4_title": {
+        "pt": "O que move a dívida: decomposição da variação anual",
+        "en": "What moves debt: decomposition of the annual change",
+    },
+    "h4_note": {
+        "pt": "Dezembro contra dezembro. Δd = efeito juros + efeito crescimento − primário + ajuste "
+        "patrimonial (resíduo). O ajuste patrimonial capta sobretudo o câmbio: as NFSP excluem a "
+        "desvalorização cambial, e o Brasil é credor líquido em moeda estrangeira (reservas).",
+        "en": "December to December. Δd = interest effect + growth effect − primary + stock-flow "
+        "adjustment (residual). The adjustment mostly captures the exchange rate: NFSP exclude FX "
+        "revaluation, and Brazil is a net FX creditor (reserves).",
+    },
+    "split": {"pt": "Recorte", "en": "Split"},
+    "split_real": {"pt": "Real (metodologia)", "en": "Real (methodology)"},
+    "split_nominal": {"pt": "Nominal", "en": "Nominal"},
+    "c_interest": {"pt": "Efeito juros", "en": "Interest effect"},
+    "c_growth": {"pt": "Efeito crescimento", "en": "Growth effect"},
+    "c_primary": {"pt": "Resultado primário", "en": "Primary balance"},
+    "c_sfa": {"pt": "Ajuste patrimonial", "en": "Stock-flow adjustment"},
+    "c_delta": {"pt": "Variação da dívida (Δd)", "en": "Change in debt (Δd)"},
+    "table": {"pt": "Ver tabela", "en": "Show table"},
+    "year": {"pt": "Ano", "en": "Year"},
     "dbgg": {"pt": "Bruta do governo geral (DBGG)", "en": "General government gross (DBGG)"},
     "dlsp": {"pt": "Líquida do setor público (DLSP)", "en": "Public sector net (DLSP)"},
     # simulator
@@ -311,6 +334,32 @@ def tab_history(ind: pd.DataFrame) -> None:
     fig.add_trace(line(d.index, d["d_gross"], tr("dbgg"), BLUE))
     fig.add_trace(line(d.index, d["d_net"], tr("dlsp"), ORANGE))
     st.plotly_chart(styled(fig, tr("h3_title"), tr("pct_gdp")), width="stretch")
+
+    # 4. decomposition (v1.1)
+    split = sticky_radio("h_split", tr("split"), ["split_real", "split_nominal"])
+    dec = decompose(ind, debt=k, split=split.removeprefix("split_")) * 100
+    colors = dict(zip(COMPONENTS, [BLUE, ORANGE, AQUA, YELLOW]))
+    fig = go.Figure()
+    for c in COMPONENTS:
+        name = tr(f"c_{c}")
+        fig.add_trace(go.Bar(
+            x=dec.index, y=dec[c], name=name, marker=dict(color=colors[c], line=dict(color="white", width=1)),
+            hovertemplate="%{y:+.1f} p.p.<extra>" + name + "</extra>",
+        ))
+    fig.add_trace(go.Scatter(
+        x=dec.index, y=dec["delta"], name=tr("c_delta"), mode="markers",
+        marker=dict(symbol="diamond", size=9, color=INK, line=dict(color="white", width=1.5)),
+        hovertemplate="%{y:+.1f} p.p.<extra>" + tr("c_delta") + "</extra>",
+    ))
+    fig.update_layout(barmode="relative", bargap=0.25)
+    fig.update_xaxes(dtick=2)
+    st.plotly_chart(styled(fig, tr("h4_title") + f" · {tr(k)}", tr("pp"), height=460), width="stretch")
+    st.caption(tr("h4_note"))
+    with st.expander(tr("table")):
+        tbl = dec.rename(columns={"d_prev": "d(t−1)", "d": "d(t)", "delta": "Δd",
+                                  **{c: tr(f"c_{c}") for c in COMPONENTS}})
+        tbl.index.name = tr("year")
+        st.dataframe(tbl.sort_index(ascending=False).style.format("{:.1f}"), width="stretch")
 
 
 def _apply_scenario(ind: pd.DataFrame) -> None:
