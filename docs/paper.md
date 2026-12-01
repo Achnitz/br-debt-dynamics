@@ -235,7 +235,7 @@ A decomposição mostra que o problema não está só no nível dos juros, que s
 
 ## Disponibilidade de código e dados
 
-Código, dados e testes estão em [github.com/Achnitz/br-debt-dynamics](https://github.com/Achnitz/br-debt-dynamics) (versão 1.1.1, licença MIT). O painel interativo está em [br-debt-dynamics.streamlit.app](https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app). Todas as séries vêm do SGS do Banco Central e podem ser atualizadas com o comando `python -m br_debt.data --refresh`. Os resultados deste artigo usam dados até outubro de 2026.
+Código, dados e testes estão em [github.com/Achnitz/br-debt-dynamics](https://github.com/Achnitz/br-debt-dynamics) (versão 1.1.1, licença MIT). O painel interativo está em [br-debt-dynamics.streamlit.app](https://br-debt-dynamics.streamlit.app). Todas as séries vêm do SGS do Banco Central e podem ser atualizadas com o comando `python -m br_debt.data --refresh`. Os resultados deste artigo usam dados até outubro de 2026.
 
 ## Referências
 

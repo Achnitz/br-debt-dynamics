@@ -1,8 +1,8 @@
 # br-debt-dynamics
 
-[![Open the app](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app)
+[![Open the app](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://br-debt-dynamics.streamlit.app)
 
-**Live app:** https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app ·
+**Live app:** https://br-debt-dynamics.streamlit.app ·
 **Paper (PT):** [docs/paper.md](docs/paper.md) · [PDF](docs/paper.pdf)
 
 **Is Brazil's public debt on a sustainable path?** A dashboard of the
@@ -92,7 +92,7 @@ The tests check the identities the methodology relies on:
 ### Deploy on Streamlit Community Cloud
 
 The app is deployed at
-<https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app>. To deploy
+<https://br-debt-dynamics.streamlit.app>. To deploy
 your own copy:
 
 1. Push the repository to GitHub.
@@ -225,7 +225,7 @@ Usa apenas dados públicos do SGS do Banco Central.
   líquida em 2 a 5 p.p. do PIB por ano. O ajuste patrimonial é dominado pelo
   câmbio.
 
-**App online:** https://br-debt-dynamics-ry7mweuaxta3hm6p4ah8v6.streamlit.app
+**App online:** https://br-debt-dynamics.streamlit.app
 
 **Como rodar:**
 - `pip install -e ".[dev]"`
