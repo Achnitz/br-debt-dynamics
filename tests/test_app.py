@@ -47,3 +47,11 @@ def test_choices_survive_language_switch(app):
 def test_decomposition_split_toggle(app):
     app.radio(key="h_split__pt").set_value("split_nominal").run()
     assert not app.exception
+
+
+def test_methodology_follows_language(app):
+    texts = " ".join(m.value for m in app.markdown)
+    assert "# Metodologia" in texts and "Ressalvas" in texts
+    app.segmented_control(key="lang").set_value("en").run()
+    texts = " ".join(m.value for m in app.markdown)
+    assert "# Methodology" in texts and "Caveats" in texts

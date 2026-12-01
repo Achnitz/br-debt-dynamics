@@ -176,8 +176,19 @@ T = {
     "years_from": {"pt": "Anos", "en": "Years"},
     # methodology / footer
     "meth_note": {
-        "pt": "A metodologia está em inglês, a língua do repositório.",
+        "pt": "Tradução da metodologia original em inglês (docs/methodology.md).",
         "en": "",
+    },
+    "f_dbgg": {"pt": "dívida bruta, DBGG", "en": "gross debt, DBGG"},
+    "f_primary_nfsp": {"pt": "NFSP primária", "en": "primary NFSP"},
+    "f_nominal_nfsp": {"pt": "NFSP nominal", "en": "nominal NFSP"},
+    "f_dlsp": {"pt": "dívida líquida, DLSP", "en": "net debt, DLSP"},
+    "f_gdp_12m": {"pt": "PIB 12 meses", "en": "12-month GDP"},
+    "f_ipca": {"pt": "IPCA", "en": "IPCA"},
+    "f_selic": {"pt": "meta Selic", "en": "Selic target"},
+    "tab_title": {
+        "pt": "Dívida pública do Brasil · r < g",
+        "en": "Brazil public debt · r < g",
     },
     "sources": {"pt": "Fontes", "en": "Sources"},
     "updated": {"pt": "Última atualização dos dados", "en": "Data last updated"},
@@ -219,15 +230,15 @@ def get_data(version: int = 0):
 # --------------------------------------------------------------------------- #
 
 
-def styled(fig: go.Figure, title: str, ytitle: str, height: int = 420) -> go.Figure:
+def styled(fig: go.Figure, ytitle: str, height: int = 420) -> go.Figure:
     fig.update_layout(
-        title=dict(text=title, x=0, xanchor="left", font=dict(size=16, color=INK)),
         height=height,
-        margin=dict(l=10, r=10, t=70, b=10),
+        margin=dict(l=10, r=10, t=10, b=10),
         plot_bgcolor="white",
         paper_bgcolor="white",
         font=dict(color=INK2, size=12),
-        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0,
+                    font=dict(size=11), itemwidth=30),
         hovermode="x unified",
         separators=",." if lang() == "pt" else ".,",
     )
@@ -239,6 +250,15 @@ def styled(fig: go.Figure, title: str, ytitle: str, height: int = 420) -> go.Fig
         zerolinewidth=1,
     )
     return fig
+
+
+def chart(fig: go.Figure, title: str, ytitle: str, height: int = 420) -> None:
+    """Render a figure with its title as page text, so it wraps on narrow screens."""
+    st.markdown(f"##### {title}")
+    st.plotly_chart(
+        styled(fig, ytitle, height), width="stretch",
+        config={"displayModeBar": False, "responsive": True},
+    )
 
 
 def runs(mask: pd.Series) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
@@ -307,7 +327,7 @@ def tab_history(ind: pd.DataFrame) -> None:
         fig.add_vrect(x0=a, x1=b, fillcolor=CRITICAL, opacity=0.08, line_width=0, layer="below")
     fig.add_trace(line(x.index, x[rcol] * 100, tr("rate"), BLUE))
     fig.add_trace(line(x.index, x[gcol] * 100, tr("growth"), ORANGE))
-    st.plotly_chart(styled(fig, tr("h1_title"), "% a.a." if lang() == "pt" else "% p.a."), width="stretch")
+    chart(fig, tr("h1_title"), "% a.a." if lang() == "pt" else "% p.a.")
     st.caption(tr("h1_note"))
 
     # 2. primary vs stabilising
@@ -323,7 +343,7 @@ def tab_history(ind: pd.DataFrame) -> None:
     fig.add_trace(line(y.index, y["pb"], tr("pb"), BLUE, width=2.5))
     fig.add_trace(line(y.index, y[f"pb_star_{k}"], tr("pbs"), GREY, dash="dash"))
     fig.update_layout(bargap=0)
-    st.plotly_chart(styled(fig, tr("h2_title"), tr("pct_gdp")), width="stretch")
+    chart(fig, tr("h2_title"), tr("pct_gdp"))
     st.caption(tr("h2_note"))
     if k == "gross":
         st.info(tr("gross_warn"))
@@ -333,7 +353,7 @@ def tab_history(ind: pd.DataFrame) -> None:
     fig = go.Figure()
     fig.add_trace(line(d.index, d["d_gross"], tr("dbgg"), BLUE))
     fig.add_trace(line(d.index, d["d_net"], tr("dlsp"), ORANGE))
-    st.plotly_chart(styled(fig, tr("h3_title"), tr("pct_gdp")), width="stretch")
+    chart(fig, tr("h3_title"), tr("pct_gdp"))
 
     # 4. decomposition (v1.1)
     split = sticky_radio("h_split", tr("split"), ["split_real", "split_nominal"])
@@ -353,7 +373,7 @@ def tab_history(ind: pd.DataFrame) -> None:
     ))
     fig.update_layout(barmode="relative", bargap=0.25)
     fig.update_xaxes(dtick=2)
-    st.plotly_chart(styled(fig, tr("h4_title") + f" · {tr(k)}", tr("pp"), height=460), width="stretch")
+    chart(fig, tr("h4_title") + f" · {tr(k)}", tr("pp"), height=460)
     st.caption(tr("h4_note"))
     with st.expander(tr("table")):
         tbl = dec.rename(columns={"d_prev": "d(t−1)", "d": "d(t)", "delta": "Δd",
@@ -428,8 +448,8 @@ def tab_simulator(ind: pd.DataFrame) -> None:
         fig.add_hline(y=d0, line=dict(color=GREY, width=1, dash="dash"),
                       annotation_text=tr("start"), annotation_position="bottom right",
                       annotation_font_color=INK2)
-        fig.update_xaxes(dtick=1, range=[year0 - 0.3, year0 + len(det) - 0.6])
-        st.plotly_chart(styled(fig, tr("s_title"), tr("pct_gdp"), height=460), width="stretch")
+        fig.update_xaxes(dtick=2, range=[year0 - 0.3, year0 + len(det) - 0.6])
+        chart(fig, tr("s_title"), tr("pct_gdp"), height=460)
 
         c = st.columns(3)
         c[0].metric(tr("deterministic") + " · " + tr("in10"), f"{fmt(det.iloc[-1])}%", f"{fmt(det.iloc[-1] - d0)} {tr('pp')}", delta_color="inverse")
@@ -446,12 +466,13 @@ def tab_simulator(ind: pd.DataFrame) -> None:
 def tab_methodology() -> None:
     if tr("meth_note"):
         st.caption(tr("meth_note"))
-    st.markdown((ROOT / "docs" / "methodology.md").read_text(encoding="utf-8"))
+    name = "methodology.pt.md" if lang() == "pt" else "methodology.md"
+    st.markdown((ROOT / "docs" / name).read_text(encoding="utf-8"))
 
 
 def footer(updated, source: str) -> None:
     st.divider()
-    codes = " · ".join(f"{s.code} ({s.description.split(',')[0]})" for s in SERIES.values())
+    codes = " · ".join(f"{SERIES[k].code} ({tr('f_' + k)})" for k in SERIES)
     when = f"{updated:%d/%m/%Y %H:%M} UTC" if updated else "—"
     st.caption(
         f"**{tr('sources')}:** Banco Central do Brasil, SGS — {codes}.  \n"
@@ -468,7 +489,11 @@ def footer(updated, source: str) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="br-debt-dynamics", page_icon="📉", layout="wide")
+    st.set_page_config(
+        page_title=tr("tab_title"),
+        page_icon=str(ROOT / "assets" / "favicon.png"),
+        layout="wide",
+    )
     if "lang" not in st.session_state:
         st.session_state.lang = "pt"
     if "data_version" not in st.session_state:
