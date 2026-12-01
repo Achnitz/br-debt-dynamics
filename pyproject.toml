@@ -1,6 +1,6 @@
 [project]
 name = "br-debt-dynamics"
-version = "0.1.0"
+version = "1.1.0"
 description = "Brazilian public debt sustainability dashboard (r < g) built on Banco Central do Brasil SGS data"
 readme = "README.md"
 license = "MIT"

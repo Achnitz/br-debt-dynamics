@@ -40,6 +40,8 @@ alternative scenarios.
   - r vs. g, real or nominal, with r > g periods shaded.
   - Actual vs. debt-stabilising primary balance, with the gap as bars.
   - Gross (DBGG) and net (DLSP) debt.
+  - *(v1.1)* Annual decomposition of the change in debt into interest,
+    growth, primary and stock-flow effects.
 - **Simulator.**
   - Sliders for r, g, pb and initial debt.
   - Base, optimistic and stress scenarios.
@@ -131,6 +133,19 @@ SGS metadata before any calculation.
   The Monte Carlo draws r and g from a bivariate normal calibrated on history
   and pb from an independent normal.
 
+- **Decomposition (v1.1):** Δd = r/(1+g)·d₋₁ − g/(1+g)·d₋₁ − pb + sfa, December
+  to December. The stock-flow adjustment (sfa) is the residual. It is
+  dominated by the exchange rate: NFSP exclude FX revaluation, and Brazil is
+  a net FX creditor. Examples:
+  - 2002: +11.3 pp, when depreciation raised FX-linked debt.
+  - 2015: −5.7 pp and 2020: −4.9 pp, when depreciation raised the value of
+    reserves.
+
+  The real and nominal splits share the same total and residual; only the
+  interest/growth split differs.
+
+  ![Decomposition](docs/img/decomposition.png)
+
 Full equations and caveats: [docs/methodology.md](docs/methodology.md).
 
 ## Limitations
@@ -156,6 +171,7 @@ src/br_debt/series.py   SGS series dictionary (code, official name, unit, transf
 src/br_debt/data.py     download, validation, parquet cache, metadata check
 src/br_debt/debt.py     identities: implicit rate, r − g, pb*, primary gap
 src/br_debt/projection.py  scenarios, Monte Carlo, fan chart
+src/br_debt/decomposition.py  annual decomposition of debt changes (v1.1)
 docs/methodology.md     full methodology
 tests/                  pytest suite
 ```
@@ -173,6 +189,9 @@ Usa apenas dados públicos do SGS do Banco Central.
 - Hoje r − g é de 6,2 p.p.
 - Estabilizar a DLSP exigiria superávit primário de 4,0% do PIB. O resultado
   observado é um déficit de 0,4%, o que dá um gap de 4,4 p.p.
+- A decomposição anual (v1.1) mostra que o efeito juros eleva a dívida
+  líquida em 2 a 5 p.p. do PIB por ano. O ajuste patrimonial é dominado pelo
+  câmbio.
 
 **Como rodar:**
 - `pip install -e ".[dev]"`
