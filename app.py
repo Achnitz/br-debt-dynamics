@@ -293,13 +293,13 @@ T = {
     "y_interest": {"pt": "Juros pagos (% do PIB)", "en": "Interest paid (% of GDP)"},
     "debt_2026": {"pt": "2026", "en": "2026"},
     "debt_2031": {"pt": "2031 (projeção)", "en": "2031 (projection)"},
-    "c_country": {"pt": "País", "en": "Country"},
-    "c_debt": {"pt": "Dívida 2026", "en": "Debt 2026"},
-    "c_debt_h": {"pt": "Dívida 2031", "en": "Debt 2031"},
-    "c_change": {"pt": "Variação (p.p.)", "en": "Change (pp)"},
-    "c_primary": {"pt": "Primário 2026", "en": "Primary 2026"},
-    "c_int": {"pt": "Juros 2026", "en": "Interest 2026"},
-    "c_g": {"pt": "PIB real (média)", "en": "Real GDP (avg)"},
+    "ci_country": {"pt": "País", "en": "Country"},
+    "ci_debt": {"pt": "Dívida 2026", "en": "Debt 2026"},
+    "ci_debt_h": {"pt": "Dívida 2031", "en": "Debt 2031"},
+    "ci_change": {"pt": "Variação (p.p.)", "en": "Change (pp)"},
+    "ci_primary": {"pt": "Primário 2026", "en": "Primary 2026"},
+    "ci_int": {"pt": "Juros 2026", "en": "Interest 2026"},
+    "ci_g": {"pt": "PIB real (média)", "en": "Real GDP (avg)"},
     "intl_src": {"pt": "Fonte: ", "en": "Source: "},
     # methodology / footer
     "meth_note": {
@@ -349,7 +349,8 @@ def fmt(x: float, nd: int = 1) -> str:
 
 
 @st.cache_data(ttl=24 * 3600, show_spinner=False)
-def get_data(version: int = 0):
+def get_data(version: int = 0, keys: tuple[str, ...] = tuple(SERIES)):
+    """``keys`` is part of the cache key: adding a series to SERIES invalidates old caches."""
     try:
         panel, source = load_panel(), "sgs"
     except Exception:  # offline and no cache: fall back to the committed sample
@@ -788,7 +789,7 @@ def tab_international() -> None:
                     opacity=0.75, line=dict(color="white", width=1)),
         customdata=snap["debt"],
         hovertemplate="%{text}<br>" + tr("y_interest") + ": %{y:.1f}%<br>g: %{x:.1f}%<br>"
-        + tr("c_debt") + ": %{customdata:.0f}%<extra></extra>",
+        + tr("ci_debt") + ": %{customdata:.0f}%<extra></extra>",
     ))
     fig.update_layout(hovermode="closest")
     fig.update_xaxes(title=dict(text=tr("x_growth"), font=dict(size=11)))
@@ -798,10 +799,10 @@ def tab_international() -> None:
     with st.expander(tr("table")):
         tbl = snap.sort_values("debt", ascending=False)
         tbl = pd.DataFrame({
-            tr("c_country"): [intl.name(c, lg) for c in tbl.index],
-            tr("c_debt"): tbl["debt"], tr("c_debt_h"): tbl["debt_h"], tr("c_change"): tbl["change"],
-            tr("c_primary"): tbl["primary"], tr("c_int"): tbl["interest"], tr("c_g"): tbl["growth"],
-        }).set_index(tr("c_country"))
+            tr("ci_country"): [intl.name(c, lg) for c in tbl.index],
+            tr("ci_debt"): tbl["debt"], tr("ci_debt_h"): tbl["debt_h"], tr("ci_change"): tbl["change"],
+            tr("ci_primary"): tbl["primary"], tr("ci_int"): tbl["interest"], tr("ci_g"): tbl["growth"],
+        }).set_index(tr("ci_country"))
         st.dataframe(tbl.style.format("{:.1f}"), width="stretch")
 
 
@@ -859,7 +860,7 @@ def main() -> None:
         st.title(tr("title"))
         st.write(tr("subtitle"))
 
-    panel, ind, updated, source = get_data(st.session_state.data_version)
+    panel, ind, updated, source = get_data(st.session_state.data_version, tuple(SERIES))
 
     labels = [tr("tab_hist"), tr("tab_sim"), tr("tab_intl"), tr("tab_meth")]
     start = {"sim": 1, "peers": 2}.get(st.query_params.get("tab", ""), 0)
