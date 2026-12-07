@@ -11,6 +11,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))  # works without `pip install -e .` (e.g. Streamlit Cloud)
 
+# Streamlit Cloud keeps the Python process alive across git pulls: app.py is re-run with the new
+# code, but `br_debt` stays cached in sys.modules with the old one, and new names fail to import.
+# Dropping the package from the cache makes every run import the code on disk.
+for _mod in [m for m in sys.modules if m == "br_debt" or m.startswith("br_debt.")]:
+    del sys.modules[_mod]
+
 import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
