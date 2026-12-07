@@ -9,6 +9,7 @@ __pycache__/
 data/*
 !data/sample.parquet
 !data/.gitkeep
+!data/imf_peers.csv
 
 # OS / editor
 .DS_Store

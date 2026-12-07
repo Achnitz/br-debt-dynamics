@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import pytest
 
 from br_debt.debt import build_indicators, stabilizing_primary
@@ -117,3 +118,60 @@ def test_calibration_on_sample(panel):
     s = calibrate_shocks(build_indicators(panel))
     assert 0 < s.sd_r < 0.2 and 0 < s.sd_g < 0.2 and 0 < s.sd_pb < 0.1
     assert -1 <= s.corr_rg <= 1
+
+
+# --- v1.2: paths and risk-premium feedback ------------------------------------ #
+
+from br_debt.projection import LDO_TARGETS, glide, ldo_path, premium_rate  # noqa: E402
+
+
+def test_glide_reaches_target_and_stays():
+    p = glide(0.085, 0.05, 4, years=10)
+    assert p[0] == pytest.approx(0.085 - 0.035 / 4)
+    assert p[3] == pytest.approx(0.05)
+    assert (p[3:] == pytest.approx(0.05))
+    assert (np.diff(p[:4]) < 0).all()
+
+
+def test_glide_zero_years_jumps():
+    np.testing.assert_allclose(glide(0.08, 0.05, 0, years=3), 0.05)
+
+
+def test_ldo_path_follows_targets_then_holds():
+    p = ldo_path(-0.004, first_year=2026, years=8)
+    assert p[0] == -0.004  # 2026: before the first target
+    assert p[1:5].tolist() == [LDO_TARGETS[y] for y in (2027, 2028, 2029, 2030)]
+    assert (p[5:] == LDO_TARGETS[2030]).all()
+
+
+def test_ldo_path_starting_after_targets():
+    assert (ldo_path(0.0, first_year=2035, years=3) == LDO_TARGETS[max(LDO_TARGETS)]).all()
+
+
+def test_premium_zero_matches_plain_projection():
+    a = project(0.7, 0.07, 0.02, 0.0, premium=0.0)
+    b = project(0.7, 0.07, 0.02, 0.0)
+    pd.testing.assert_series_equal(a, b)
+
+
+def test_premium_makes_rising_debt_rise_faster_and_falling_debt_fall_faster():
+    up0, up = project(0.7, 0.07, 0.02, 0.0), project(0.7, 0.07, 0.02, 0.0, premium=0.05)
+    assert up.iloc[-1] > up0.iloc[-1]
+    dn0, dn = project(0.7, 0.02, 0.03, 0.03), project(0.7, 0.02, 0.03, 0.03, premium=0.05)
+    assert dn.iloc[-1] < dn0.iloc[-1]
+
+
+def test_premium_rate_units():
+    # 4 bp per pp of debt: 10 pp more debt -> +40 bp.
+    assert premium_rate(0.06, 0.80, 0.70, 0.04) == pytest.approx(0.064)
+
+
+def test_simulate_with_paths_and_premium_matches_deterministic_without_shocks():
+    inp = Inputs(d0=0.7, r=glide(0.085, 0.05, 4), g=0.02, pb=ldo_path(0.0, 2027), premium=0.04)
+    paths = simulate(inp, Shocks(0.0, 0.0, 0.0, 0.0), n_paths=5)
+    np.testing.assert_allclose(paths[0], project(**vars(inp)).to_numpy(), atol=1e-12)
+
+
+def test_neutral_rate_example_from_the_debate():
+    # r = 5% real, g = 2.5%, d = 70%: stabilising primary about 1.7% of GDP.
+    assert stabilizing_primary(0.70, 0.05, 0.025) == pytest.approx(0.0171, abs=5e-4)

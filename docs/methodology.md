@@ -123,17 +123,63 @@ All series come from the Banco Central do Brasil SGS (codes in the README).
    amid the commodity price shock.
 5. **Timing.** 12-month flows are compared with end-of-period or average
    stocks; small timing mismatches are absorbed by the residual.
-6. **Exogenous r and g.** Projections treat $r$, $g$ and $pb$ as exogenous.
-   In reality the risk premium rises with debt and fiscal credibility, so
-   $r$ is partly endogenous to $d$. A feedback rule is on the roadmap.
+6. **Exogenous r and g.** By default projections treat $r$, $g$ and $pb$ as
+   exogenous. In reality the risk premium rises with debt and fiscal
+   credibility, so $r$ is partly endogenous to $d$. Since v1.2 the simulator
+   has an optional linear feedback (section 7); it is off by default.
 7. **Not a forecast.** The simulator is an educational tool to explore
    sensitivities, not an official projection. For official views, see the
    National Treasury and the IFI (Instituição Fiscal Independente).
 
+## 7. Paths, risk premium and peers (v1.2)
+
+**Paths.** The simulator accepts a value per year for $r$ and $pb$.
+
+- *Rate converging to neutral:* $r_t = r_0 + (r^n - r_0)\min(t/N, 1)$, a
+  straight line that reaches the neutral real rate $r^n$ in year $N$ and stays
+  there. The box also shows $pb^*$ evaluated at $r^n$, which is the number in
+  the "1.7% versus 5.5%" debate: the effort needed once the rate normalises.
+- *Primary ramp:* the same linear rule from today's $pb$ to a target.
+- *LDO targets:* central-government primary targets in the PLDO 2027
+  (April 2026): 0.50% of GDP in 2027, 1.00% in 2028, 1.25% in 2029 and 1.50%
+  in 2030, held afterwards. The target covers the central government and
+  excludes part of court-ordered payments (precatórios), while the dashboard
+  uses the consolidated public sector, so this is a reference path.
+
+**Risk premium.** With feedback $\beta$, the rate each year is
+$r_t + \beta\,(d_t - d_0)$. $\beta$ is entered in basis points of real
+rate per percentage point of debt (4 bp/pp means $\beta = 0.04$). The
+feedback hits the whole stock at once, so it is an upper bound on how fast a
+higher premium reaches the effective rate. Laubach (2009) estimates 3 to 4
+bp per pp for the United States; Baldacci and Kumar (2010) find larger
+effects when initial fiscal conditions are weaker. The Monte Carlo applies
+the same rule path by path.
+
+**Composition by indexer.** Shares of federal securities held by the market
+(DPMFi) come from SGS 4177 (Selic), 4178 (fixed rate) and 4173 (FX). SGS has
+no share series for IPCA-linked bonds, so that share is the NTN-B stock
+(10642) over the total held by the market (4154); the remainder (IGP-M, TR)
+is "other". The Selic exposure is the Selic-linked stock in % of GDP; a 1 pp
+higher Selic adds that amount divided by 100 to annual interest. Central
+bank repos (compromissadas) also pay the Selic and are not included, so the
+exposure is a lower bound.
+
+**Peers.** IMF DataMapper, October 2026 vintage: general government gross
+debt and primary balance (Fiscal Monitor), overall balance (Fiscal Monitor)
+and real GDP growth (WEO). Interest = primary − overall balance. The IMF
+gross-debt concept for Brazil includes central bank repos, so it exceeds the
+DBGG. The snapshot is committed in `data/imf_peers.csv` and rebuilt with
+`python -m br_debt.international --refresh`.
+
 ## References
 
+- Baldacci, E., & Kumar, M. S. (2010). Fiscal Deficits, Public Debt, and
+  Sovereign Bond Yields. IMF Working Paper 10/184.
 - Blanchard, O. (2019). Public Debt and Low Interest Rates. *American
   Economic Review*, 109(4), 1197–1229.
+- Laubach, T. (2009). New Evidence on the Interest Rate Effects of Budget
+  Deficits and Debt. *Journal of the European Economic Association*, 7(4),
+  858–885.
 - Domar, E. (1944). The "Burden of the Debt" and the National Income.
   *American Economic Review*, 34(4), 798–827.
 - Banco Central do Brasil. Estatísticas fiscais: notas metodológicas.

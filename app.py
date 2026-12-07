@@ -15,15 +15,23 @@ import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
+from urllib.parse import urlencode  # noqa: E402
+
+from br_debt import international as intl  # noqa: E402
+from br_debt.composition import SHARES, available, composition, selic_exposure  # noqa: E402
 from br_debt.data import last_updated, load_panel, load_sample, refresh  # noqa: E402
 from br_debt.debt import build_indicators, stabilizing_primary  # noqa: E402
 from br_debt.decomposition import COMPONENTS, decompose  # noqa: E402
 from br_debt.projection import (  # noqa: E402
+    LDO_SOURCE,
+    LDO_TARGETS,
     SCENARIOS,
     Inputs,
     base_inputs,
     calibrate_shocks,
     fan_chart,
+    glide,
+    ldo_path,
     project,
     simulate,
 )
@@ -36,6 +44,9 @@ BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 GREY, INK, INK2 = "#8a8a8a", "#191919", "#666666"
 GRID, AXIS = "#e7e7e7", "#c2c2c2"
 CRITICAL, GOOD = "#dc3c3d", "#0aac23"
+PURPLE = "#8e5bd6"
+
+APP_URL = "https://br-debt-dynamics.streamlit.app"
 
 # --------------------------------------------------------------------------- #
 # Texts (PT / EN)
@@ -174,6 +185,116 @@ T = {
         "en": "Educational sensitivity tool, not a forecast. r, g and pb are exogenous.",
     },
     "years_from": {"pt": "Anos", "en": "Years"},
+    # trajectories (v1.2)
+    "paths": {"pt": "Trajetórias", "en": "Paths"},
+    "paths_note": {
+        "pt": "Os controles acima dão o ponto de partida. Aqui você define como r e o primário andam nos 10 anos.",
+        "en": "The sliders above set the starting point. Here you set how r and the primary balance move over 10 years.",
+    },
+    "r_mode": {"pt": "Juro real", "en": "Real rate"},
+    "r_const": {"pt": "Constante", "en": "Constant"},
+    "r_conv": {"pt": "Converge ao neutro", "en": "Converges to neutral"},
+    "sl_rn": {"pt": "Juro real neutro (% a.a.)", "en": "Neutral real rate (% p.a.)"},
+    "sl_ry": {"pt": "Anos até convergir (juro)", "en": "Years to converge (rate)"},
+    "pb_mode": {"pt": "Resultado primário", "en": "Primary balance"},
+    "pb_const": {"pt": "Constante", "en": "Constant"},
+    "pb_ramp": {"pt": "Rampa até um alvo", "en": "Ramp to a target"},
+    "pb_ldo": {"pt": "Metas da LDO", "en": "LDO targets"},
+    "sl_pe": {"pt": "Primário alvo (% do PIB)", "en": "Target primary (% of GDP)"},
+    "sl_py": {"pt": "Anos até o alvo (primário)", "en": "Years to target (primary)"},
+    "ldo_note": {
+        "pt": "Metas do governo central no {src}: {path}; depois disso, fica no último valor. A meta é do "
+        "governo central e desconta parte dos precatórios; o painel usa o setor público consolidado. Use como referência.",
+        "en": "Central-government targets in the {src}: {path}; held at the last value afterwards. The target "
+        "covers the central government and excludes part of court-ordered payments; the dashboard uses the "
+        "consolidated public sector. Treat as a reference.",
+    },
+    "sl_prem": {
+        "pt": "Prêmio de risco (p.b. de juro por p.p. de dívida)",
+        "en": "Risk premium (bp of rate per pp of debt)",
+    },
+    "prem_help": {
+        "pt": "Cada ponto percentual de dívida acima do nível inicial soma esse número de pontos-base ao juro real. "
+        "Laubach (2009) estima de 3 a 4 p.b. por p.p. de dívida para os EUA; Baldacci e Kumar (2010) acham efeitos "
+        "maiores quando a situação fiscal inicial é pior. Zero desliga o efeito.",
+        "en": "Each percentage point of debt above the starting level adds this many basis points to the real rate. "
+        "Laubach (2009) estimates 3 to 4 bp per pp of debt for the US; Baldacci and Kumar (2010) find larger effects "
+        "when initial fiscal conditions are worse. Zero turns it off.",
+    },
+    "needed_end": {
+        "pt": "Com o juro no neutro ({rn}%): {v}% do PIB",
+        "en": "With the rate at neutral ({rn}%): {v}% of GDP",
+    },
+    "pb_end": {
+        "pt": "Primário no fim da trajetória: {v}% do PIB",
+        "en": "Primary balance at the end of the path: {v}% of GDP",
+    },
+    "constant_path": {"pt": "Sem trajetória (tudo constante)", "en": "No paths (all constant)"},
+    "share": {"pt": "Compartilhar este cenário", "en": "Share this scenario"},
+    "share_note": {
+        "pt": "O link abre o simulador já com estes parâmetros. Para baixar o gráfico em PNG, use o ícone de câmera "
+        "no canto do gráfico.",
+        "en": "The link opens the simulator with these parameters. To download the chart as PNG, use the camera "
+        "icon on the chart.",
+    },
+    "export_src": {
+        "pt": "Fonte: BCB/SGS; simulação br-debt-dynamics.streamlit.app",
+        "en": "Source: BCB/SGS; simulation at br-debt-dynamics.streamlit.app",
+    },
+    # composition (v1.2)
+    "h5_title": {
+        "pt": "Composição da dívida federal em mercado, por indexador",
+        "en": "Federal debt held by the market, by indexer",
+    },
+    "h5_note": {
+        "pt": "Participação no estoque de títulos federais em mercado (DPMFi). IPCA = estoque de NTN-B / total em mercado. "
+        "Não inclui as operações compromissadas do BC, que também pagam Selic: a exposição à Selic de todo o setor "
+        "público é maior.",
+        "en": "Share of federal securities held by the market (DPMFi). IPCA = NTN-B stock / total held by the market. "
+        "Excludes central bank repos, which also pay the Selic, so the public sector's total Selic exposure is larger.",
+    },
+    "k_selic": {"pt": "Selic (LFT)", "en": "Selic (LFT)"},
+    "k_pre": {"pt": "Prefixado", "en": "Fixed rate"},
+    "k_ipca": {"pt": "IPCA (NTN-B)", "en": "IPCA (NTN-B)"},
+    "k_fx": {"pt": "Câmbio", "en": "FX"},
+    "k_other": {"pt": "Outros", "en": "Other"},
+    "m_selic_share": {"pt": "Atrelada à Selic", "en": "Selic-linked"},
+    "m_market": {"pt": "DPMFi em mercado", "en": "Debt held by market"},
+    "m_per_pp": {"pt": "Selic +1 p.p. custa", "en": "Selic +1 pp costs"},
+    "per_pp_unit": {"pt": "% do PIB ao ano", "en": "% of GDP a year"},
+    "share_of_stock": {"pt": "% do estoque", "en": "% of stock"},
+    # international (v1.2)
+    "tab_intl": {"pt": "Comparação", "en": "Peers"},
+    "i1_title": {
+        "pt": "Dívida bruta do governo geral: 2026 e projeção do FMI para 2031",
+        "en": "General government gross debt: 2026 and IMF projection for 2031",
+    },
+    "i1_note": {
+        "pt": "Barra = 2026; losango = 2031. O conceito do FMI inclui as compromissadas do BC na dívida do Brasil, "
+        "por isso o número fica acima da DBGG publicada pelo BCB.",
+        "en": "Bar = 2026; diamond = 2031. The IMF concept includes central bank repos in Brazil's debt, so the "
+        "figure is above the DBGG published by the BCB.",
+    },
+    "i2_title": {
+        "pt": "Quanto cada país gasta com juros (2026)",
+        "en": "How much each country spends on interest (2026)",
+    },
+    "i2_note": {
+        "pt": "Juros = resultado primário − resultado nominal, em % do PIB. O tamanho da bolha é a dívida bruta.",
+        "en": "Interest = primary balance − overall balance, % of GDP. Bubble size is gross debt.",
+    },
+    "x_growth": {"pt": "Crescimento real médio 2026–2031 (% a.a.)", "en": "Average real growth 2026–2031 (% p.a.)"},
+    "y_interest": {"pt": "Juros pagos (% do PIB)", "en": "Interest paid (% of GDP)"},
+    "debt_2026": {"pt": "2026", "en": "2026"},
+    "debt_2031": {"pt": "2031 (projeção)", "en": "2031 (projection)"},
+    "c_country": {"pt": "País", "en": "Country"},
+    "c_debt": {"pt": "Dívida 2026", "en": "Debt 2026"},
+    "c_debt_h": {"pt": "Dívida 2031", "en": "Debt 2031"},
+    "c_change": {"pt": "Variação (p.p.)", "en": "Change (pp)"},
+    "c_primary": {"pt": "Primário 2026", "en": "Primary 2026"},
+    "c_int": {"pt": "Juros 2026", "en": "Interest 2026"},
+    "c_g": {"pt": "PIB real (média)", "en": "Real GDP (avg)"},
+    "intl_src": {"pt": "Fonte: ", "en": "Source: "},
     # methodology / footer
     "meth_note": {
         "pt": "Tradução da metodologia original em inglês (docs/methodology.md).",
@@ -186,6 +307,11 @@ T = {
     "f_gdp_12m": {"pt": "PIB 12 meses", "en": "12-month GDP"},
     "f_ipca": {"pt": "IPCA", "en": "IPCA"},
     "f_selic": {"pt": "meta Selic", "en": "Selic target"},
+    "f_dpmf_selic_share": {"pt": "DPMFi % Selic", "en": "DPMFi % Selic"},
+    "f_dpmf_pre_share": {"pt": "DPMFi % prefixado", "en": "DPMFi % fixed rate"},
+    "f_dpmf_fx_share": {"pt": "DPMFi % câmbio", "en": "DPMFi % FX"},
+    "f_dpmf_ntnb": {"pt": "estoque NTN-B", "en": "NTN-B stock"},
+    "f_dpmf_market": {"pt": "DPMFi em mercado", "en": "DPMFi held by market"},
     "tab_title": {
         "pt": "Dívida pública do Brasil · r < g",
         "en": "Brazil public debt · r < g",
@@ -252,13 +378,37 @@ def styled(fig: go.Figure, ytitle: str, height: int = 420) -> go.Figure:
     return fig
 
 
-def chart(fig: go.Figure, title: str, ytitle: str, height: int = 420) -> None:
-    """Render a figure with its title as page text, so it wraps on narrow screens."""
-    st.markdown(f"##### {title}")
-    st.plotly_chart(
-        styled(fig, ytitle, height), width="stretch",
-        config={"displayModeBar": False, "responsive": True},
+def chart(fig: go.Figure, title: str, ytitle: str, height: int = 420, export: str | None = None,
+          subtitle: str = "", source: str = "") -> None:
+    """Render a figure with its title as page text, so it wraps on narrow screens.
+
+    With ``export`` (a file name) the chart gets a camera button that saves a
+    PNG. The PNG is taken from the chart as drawn, so title, ``subtitle`` and
+    ``source`` are drawn inside the figure instead of as page text.
+    """
+    fig = styled(fig, ytitle, height)
+    if not export:
+        st.markdown(f"##### {title}")
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "responsive": True})
+        return
+
+    head = f"<b>{title}</b>" + (f"<br><span style='font-size:12px;color:{INK2}'>{subtitle}</span>" if subtitle else "")
+    fig.update_layout(
+        title=dict(text=head, x=0.01, xanchor="left", y=0.97, yanchor="top",
+                   font=dict(family="Georgia, serif", size=16, color=INK)),
+        margin=dict(t=95 if subtitle else 70, b=60),
+        legend=dict(y=1.0, yanchor="bottom"),
     )
+    if source:
+        fig.add_annotation(text=source, xref="paper", yref="paper", x=0, y=0, yshift=-45,
+                           xanchor="left", yanchor="top", showarrow=False, font=dict(size=10, color=INK2))
+    st.plotly_chart(fig, width="stretch", config={
+        "displayModeBar": True, "displaylogo": False, "responsive": True,
+        "modeBarButtonsToRemove": ["zoom2d", "pan2d", "select2d", "lasso2d", "zoomIn2d", "zoomOut2d",
+                                   "autoScale2d", "resetScale2d", "toggleSpikelines",
+                                   "hoverClosestCartesian", "hoverCompareCartesian"],
+        "toImageButtonOptions": {"format": "png", "filename": export, "width": 1200, "height": 750, "scale": 2},
+    })
 
 
 def runs(mask: pd.Series) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
@@ -309,7 +459,7 @@ def sticky_radio(store: str, label: str, options: list[str], on_change=None) -> 
     return choice
 
 
-def tab_history(ind: pd.DataFrame) -> None:
+def tab_history(ind: pd.DataFrame, panel: pd.DataFrame) -> None:
     last = ind.dropna(subset=["gap_net"]).iloc[-1]
     c = st.columns(4)
     c[0].metric(tr("m_rg"), f"{fmt(last.rg_real * 100)} {tr('pp')}")
@@ -381,6 +531,33 @@ def tab_history(ind: pd.DataFrame) -> None:
         tbl.index.name = tr("year")
         st.dataframe(tbl.sort_index(ascending=False).style.format("{:.1f}"), width="stretch")
 
+    # 5. composition by indexer (v1.2)
+    if available(panel):
+        history_composition(panel)
+
+
+def history_composition(panel: pd.DataFrame) -> None:
+    comp = composition(panel)
+    exp = selic_exposure(panel)
+    last = exp.index[-1]
+    colors = dict(zip(SHARES, [CRITICAL, BLUE, AQUA, YELLOW, GREY]))
+    fig = go.Figure()
+    for k in SHARES:
+        name = tr(f"k_{k}")
+        fig.add_trace(go.Scatter(
+            x=comp.index, y=comp[k], name=name, mode="lines", stackgroup="one",
+            line=dict(width=0.5, color=colors[k]), fillcolor=colors[k],
+            hovertemplate="%{y:.1f}%<extra>" + name + "</extra>",
+        ))
+    fig.update_yaxes(range=[0, 100])
+    chart(fig, tr("h5_title"), tr("share_of_stock"), height=440, export="br-debt-indexadores",
+          subtitle=f"{tr('last_obs')}: {last:%m/%Y}", source="BCB/SGS 4177, 4178, 4173, 10642, 4154")
+    c = st.columns(3)
+    c[0].metric(tr("m_selic_share"), f"{fmt(comp.loc[last, 'selic'])}% {tr('share_of_stock').replace('% ', '')}")
+    c[1].metric(tr("m_market"), f"{fmt(exp.loc[last, 'market'])}% {tr('pct_gdp').replace('% ', '')}")
+    c[2].metric(tr("m_per_pp"), f"{fmt(exp.loc[last, 'per_pp'], 2)}% {tr('per_pp_unit').replace('% ', '')}")
+    st.caption(tr("h5_note"))
+
 
 def _apply_scenario(ind: pd.DataFrame) -> None:
     """Callback: reset the sliders to the selected scenario and debt concept."""
@@ -391,12 +568,68 @@ def _apply_scenario(ind: pd.DataFrame) -> None:
     st.session_state.sl_d0 = round(inp.d0 * 100, 1)
 
 
+# Simulator state that travels in the share link: URL key -> (session key, type, min, max).
+QUERY = {
+    "r": ("sl_r", float, -5.0, 20.0),
+    "g": ("sl_g", float, -5.0, 10.0),
+    "pb": ("sl_pb", float, -10.0, 10.0),
+    "d0": ("sl_d0", float, 20.0, 150.0),
+    "rn": ("sl_rn", float, -2.0, 12.0),
+    "ry": ("sl_ry", int, 1, 10),
+    "pe": ("sl_pe", float, -5.0, 8.0),
+    "py": ("sl_py", int, 1, 10),
+    "pr": ("sl_prem", float, 0.0, 10.0),
+}
+MODES = {
+    "c": ("sim_concept", ["net", "gross"]),
+    "rm": ("sim_rmode", ["r_const", "r_conv"]),
+    "pm": ("sim_pbmode", ["pb_const", "pb_ramp", "pb_ldo"]),
+}
+SHORT = {"r_const": "const", "r_conv": "conv", "pb_const": "const", "pb_ramp": "ramp", "pb_ldo": "ldo"}
+
+
+def _init_simulator(ind: pd.DataFrame) -> None:
+    """First run of a session: base case, then any parameters from the URL."""
+    st.session_state.sim_concept = "net"
+    st.session_state.sim_scenario = "base"
+    st.session_state.sim_rmode = "r_const"
+    st.session_state.sim_pbmode = "pb_const"
+    st.session_state.sl_rn, st.session_state.sl_ry = 5.0, 4
+    st.session_state.sl_pe, st.session_state.sl_py = 2.0, 4
+    st.session_state.sl_prem = 0.0
+    qp = st.query_params
+    if qp.get("c") in ("net", "gross"):
+        st.session_state.sim_concept = qp["c"]
+    _apply_scenario(ind)
+    for q, (store, options) in MODES.items():
+        if q == "c":
+            continue
+        match = [o for o in options if SHORT[o] == qp.get(q)]
+        if match:
+            st.session_state[store] = match[0]
+    for q, (key, typ, lo, hi) in QUERY.items():
+        try:
+            st.session_state[key] = min(max(typ(float(qp[q])), lo), hi)
+        except (KeyError, ValueError):
+            pass
+
+
+def share_link() -> str:
+    params = {"tab": "sim", "lang": lang()}
+    for q, (store, _) in MODES.items():
+        v = st.session_state[store]
+        params[q] = SHORT.get(v, v)
+    for q, (key, typ, _, _) in QUERY.items():
+        v = st.session_state[key]
+        params[q] = str(int(v)) if typ is int else f"{v:g}"
+    return f"{APP_URL}/?{urlencode(params)}"
+
+
 def tab_simulator(ind: pd.DataFrame) -> None:
     if "sl_r" not in st.session_state:
-        st.session_state.sim_concept = "net"
-        st.session_state.sim_scenario = "base"
-        _apply_scenario(ind)
+        _init_simulator(ind)
 
+    year0 = ind.index[-1].year
     left, right = st.columns([1, 2], gap="large")
     with left:
         sticky_radio("sim_concept", tr("debt_concept"), ["net", "gross"], lambda: _apply_scenario(ind))
@@ -412,17 +645,47 @@ def tab_simulator(ind: pd.DataFrame) -> None:
         if st.session_state.sim_concept == "gross":
             st.info(tr("gross_warn"))
 
-    inp = Inputs(d0=d0 / 100, r=r / 100, g=g / 100, pb=pb / 100)
-    pb_star = stabilizing_primary(inp.d0, inp.r, inp.g) * 100
+        st.markdown(f"**{tr('paths')}**")
+        st.caption(tr("paths_note"))
+        rmode = sticky_radio("sim_rmode", tr("r_mode"), ["r_const", "r_conv"])
+        if rmode == "r_conv":
+            rn = st.slider(tr("sl_rn"), -2.0, 12.0, step=0.1, format="%.1f", key="sl_rn")
+            ry = st.slider(tr("sl_ry"), 1, 10, key="sl_ry")
+        pbmode = sticky_radio("sim_pbmode", tr("pb_mode"), ["pb_const", "pb_ramp", "pb_ldo"])
+        if pbmode == "pb_ramp":
+            pe = st.slider(tr("sl_pe"), -5.0, 8.0, step=0.1, format="%.1f", key="sl_pe")
+            py = st.slider(tr("sl_py"), 1, 10, key="sl_py")
+        elif pbmode == "pb_ldo":
+            path = "; ".join(f"{y}: {fmt(v * 100, 2)}%" for y, v in LDO_TARGETS.items())
+            st.caption(tr("ldo_note").format(src=LDO_SOURCE, path=path))
+        prem = st.slider(tr("sl_prem"), 0.0, 10.0, step=0.5, format="%.1f", key="sl_prem",
+                         help=tr("prem_help"))
+
+    r_path = glide(r / 100, rn / 100, ry) if rmode == "r_conv" else r / 100
+    if pbmode == "pb_ramp":
+        pb_path = glide(pb / 100, pe / 100, py)
+    elif pbmode == "pb_ldo":
+        pb_path = ldo_path(pb / 100, year0 + 1)
+    else:
+        pb_path = pb / 100
+    inp = Inputs(d0=d0 / 100, r=r_path, g=g / 100, pb=pb_path, premium=prem / 100)
+    custom = rmode != "r_const" or pbmode != "pb_const" or prem > 0
+    pb_star = stabilizing_primary(d0 / 100, r / 100, g / 100) * 100
 
     with right:
+        extra = ""
+        if rmode == "r_conv":
+            v = stabilizing_primary(d0 / 100, rn / 100, g / 100) * 100
+            extra += f"<div style='color:{INK};font-size:1rem;margin-top:4px'>{tr('needed_end').format(rn=fmt(rn), v=fmt(v))}</div>"
+        if pbmode != "pb_const":
+            extra += f"<div style='color:{INK2};font-size:0.9rem'>{tr('pb_end').format(v=fmt(float(pb_path[-1]) * 100))}</div>"
         st.markdown(
             f"""<div style="border-left:4px solid {BLUE};padding:6px 14px;margin-bottom:8px">
             <div style="color:{INK2};font-size:0.95rem">{tr('needed')}</div>
             <div style="color:{INK};font-size:2.2rem;font-weight:600;line-height:1.2">
             {fmt(pb_star)}% {tr('pct_gdp').replace('% ', '')}</div>
             <div style="color:{INK2};font-size:0.9rem">
-            {tr('needed_vs').format(pb=fmt(pb) + '%', gap=fmt(pb_star - pb))}</div></div>""",
+            {tr('needed_vs').format(pb=fmt(pb) + '%', gap=fmt(pb_star - pb))}</div>{extra}</div>""",
             unsafe_allow_html=True,
         )
         st.caption(tr("needed_note"))
@@ -431,7 +694,6 @@ def tab_simulator(ind: pd.DataFrame) -> None:
         paths = simulate(inp, shocks, n_paths=1000, seed=0)
         fan = fan_chart(paths) * 100
         det = project(**vars(inp)) * 100
-        year0 = ind.index[-1].year
         xs = [year0 + t for t in det.index]
 
         fig = go.Figure()
@@ -444,23 +706,97 @@ def tab_simulator(ind: pd.DataFrame) -> None:
                 customdata=fan[hi_], hovertemplate="%{y:.1f}% – %{customdata:.1f}%<extra>" + name + "</extra>",
             ))
         fig.add_trace(line(xs, fan["p50"], tr("median"), BLUE, width=1.5, dash="dot"))
+        if custom:
+            flat = project(d0 / 100, r / 100, g / 100, pb / 100) * 100
+            fig.add_trace(line(xs, flat, tr("constant_path"), GREY, width=1.5, dash="dash"))
         fig.add_trace(line(xs, det, tr("deterministic"), BLUE, width=3))
         fig.add_hline(y=d0, line=dict(color=GREY, width=1, dash="dash"),
                       annotation_text=tr("start"), annotation_position="bottom right",
                       annotation_font_color=INK2)
         fig.update_xaxes(dtick=2, range=[year0 - 0.3, year0 + len(det) - 0.6])
-        chart(fig, tr("s_title"), tr("pct_gdp"), height=460)
+        chart(fig, tr("s_title") + f" · {tr(st.session_state.sim_concept)}", tr("pct_gdp"), height=500,
+              export="br-debt-cenario", subtitle=scenario_label(r, g, pb, d0, rmode, pbmode, prem),
+              source=tr("export_src"))
 
         c = st.columns(3)
         c[0].metric(tr("deterministic") + " · " + tr("in10"), f"{fmt(det.iloc[-1])}%", f"{fmt(det.iloc[-1] - d0)} {tr('pp')}", delta_color="inverse")
         c[1].metric(tr("median") + " · " + tr("in10"), f"{fmt(fan['p50'].iloc[-1])}%")
         c[2].metric(tr("prob_up"), f"{fmt((paths[:, -1] > inp.d0).mean() * 100)}%")
         st.caption(tr("not_forecast"))
+        with st.expander(tr("share")):
+            st.code(share_link(), language=None, wrap_lines=True)
+            st.caption(tr("share_note"))
         with st.expander(tr("mc_exp")):
             st.write(tr("mc_text").format(
                 sr=fmt(shocks.sd_r * 100), sg=fmt(shocks.sd_g * 100),
                 spb=fmt(shocks.sd_pb * 100), c=fmt(shocks.corr_rg, 2),
             ))
+
+
+def scenario_label(r, g, pb, d0, rmode, pbmode, prem) -> str:
+    """One-line description of the scenario, printed on the exported PNG."""
+    ss = st.session_state
+    rtxt = f"r {fmt(r)}%"
+    if rmode == "r_conv":
+        rtxt += f" → {fmt(ss.sl_rn)}% ({ss.sl_ry} {'anos' if lang() == 'pt' else 'yrs'})"
+    pbtxt = f"pb {fmt(pb)}%"
+    if pbmode == "pb_ramp":
+        pbtxt += f" → {fmt(ss.sl_pe)}% ({ss.sl_py} {'anos' if lang() == 'pt' else 'yrs'})"
+    elif pbmode == "pb_ldo":
+        pbtxt += " → LDO"
+    parts = [rtxt, f"g {fmt(g)}%", pbtxt, f"d0 {fmt(d0)}%"]
+    if prem > 0:
+        parts.append(f"{'prêmio' if lang() == 'pt' else 'premium'} {fmt(prem)} bp/pp")
+    return " · ".join(parts)
+
+
+def tab_international() -> None:
+    lg = lang()
+    snap = intl.snapshot().sort_values("debt")
+    names = [intl.name(c, lg) for c in snap.index]
+    is_br = snap.index == "BRA"
+    src = tr("intl_src") + (intl.VINTAGE if lg == "pt" else intl.VINTAGE_EN)
+
+    fig = go.Figure()
+    fig.add_trace(go.Bar(
+        y=names, x=snap["debt"], orientation="h", name=tr("debt_2026"),
+        marker=dict(color=[ORANGE if b else BLUE for b in is_br], opacity=0.85, line_width=0),
+        hovertemplate="%{x:.1f}%<extra>2026</extra>",
+    ))
+    fig.add_trace(go.Scatter(
+        y=names, x=snap["debt_h"], mode="markers", name=tr("debt_2031"),
+        marker=dict(symbol="diamond", size=10, color=INK, line=dict(color="white", width=1.5)),
+        hovertemplate="%{x:.1f}%<extra>2031</extra>",
+    ))
+    fig.update_layout(hovermode="y unified", bargap=0.35)
+    fig.update_yaxes(gridcolor="rgba(0,0,0,0)")
+    fig.update_xaxes(title=dict(text=tr("pct_gdp"), font=dict(size=11)), showgrid=True, gridcolor=GRID)
+    chart(fig, tr("i1_title"), "", height=520, export="br-debt-comparacao-divida", source=src)
+    st.caption(tr("i1_note"))
+
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=snap["growth"], y=snap["interest"], mode="markers+text", text=names,
+        textposition="top center", textfont=dict(size=11, color=INK2), showlegend=False,
+        marker=dict(size=snap["debt"] / 4, sizemin=6, color=[ORANGE if b else BLUE for b in is_br],
+                    opacity=0.75, line=dict(color="white", width=1)),
+        customdata=snap["debt"],
+        hovertemplate="%{text}<br>" + tr("y_interest") + ": %{y:.1f}%<br>g: %{x:.1f}%<br>"
+        + tr("c_debt") + ": %{customdata:.0f}%<extra></extra>",
+    ))
+    fig.update_layout(hovermode="closest")
+    fig.update_xaxes(title=dict(text=tr("x_growth"), font=dict(size=11)))
+    chart(fig, tr("i2_title"), tr("y_interest"), height=480, export="br-debt-comparacao-juros", source=src)
+    st.caption(tr("i2_note"))
+
+    with st.expander(tr("table")):
+        tbl = snap.sort_values("debt", ascending=False)
+        tbl = pd.DataFrame({
+            tr("c_country"): [intl.name(c, lg) for c in tbl.index],
+            tr("c_debt"): tbl["debt"], tr("c_debt_h"): tbl["debt_h"], tr("c_change"): tbl["change"],
+            tr("c_primary"): tbl["primary"], tr("c_int"): tbl["interest"], tr("c_g"): tbl["growth"],
+        }).set_index(tr("c_country"))
+        st.dataframe(tbl.style.format("{:.1f}"), width="stretch")
 
 
 def tab_methodology() -> None:
@@ -475,7 +811,8 @@ def footer(updated, source: str) -> None:
     codes = " · ".join(f"{SERIES[k].code} ({tr('f_' + k)})" for k in SERIES)
     when = f"{updated:%d/%m/%Y %H:%M} UTC" if updated else "—"
     st.caption(
-        f"**{tr('sources')}:** Banco Central do Brasil, SGS — {codes}.  \n"
+        f"**{tr('sources')}:** Banco Central do Brasil, SGS — {codes}. "
+        f"{intl.VINTAGE if lang() == 'pt' else intl.VINTAGE_EN}. {LDO_SOURCE}.  \n"
         f"**{tr('updated')}:** {when}. "
         "[github.com/Achnitz/br-debt-dynamics](https://github.com/Achnitz/br-debt-dynamics) · MIT"
     )
@@ -495,7 +832,7 @@ def main() -> None:
         layout="wide",
     )
     if "lang" not in st.session_state:
-        st.session_state.lang = "pt"
+        st.session_state.lang = "en" if st.query_params.get("lang") == "en" else "pt"
     if "data_version" not in st.session_state:
         st.session_state.data_version = 0
 
@@ -518,12 +855,16 @@ def main() -> None:
 
     panel, ind, updated, source = get_data(st.session_state.data_version)
 
-    t1, t2, t3 = st.tabs([tr("tab_hist"), tr("tab_sim"), tr("tab_meth")])
+    labels = [tr("tab_hist"), tr("tab_sim"), tr("tab_intl"), tr("tab_meth")]
+    start = {"sim": 1, "peers": 2}.get(st.query_params.get("tab", ""), 0)
+    t1, t2, t3, t4 = st.tabs(labels, default=labels[start])
     with t1:
-        tab_history(ind)
+        tab_history(ind, panel)
     with t2:
         tab_simulator(ind)
     with t3:
+        tab_international()
+    with t4:
         tab_methodology()
     footer(updated, source)
 
