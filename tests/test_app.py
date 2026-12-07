@@ -108,3 +108,15 @@ def test_composition_and_peers_render(app):
     texts = " ".join(m.value for m in app.markdown)
     assert "Comparação" in [t.label for t in app.tabs]
     assert not app.exception and texts
+
+
+def test_text_keys_are_unique():
+    # A repeated key in the T dict literal silently overrides the first one.
+    import ast
+
+    tree = ast.parse(Path(APP).read_text(encoding="utf-8"))
+    t = next(n.value for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "T")
+    keys = [k.value for k in t.keys]
+    dupes = {k for k in keys if keys.count(k) > 1}
+    assert not dupes, dupes
+
