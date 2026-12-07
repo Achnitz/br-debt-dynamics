@@ -48,12 +48,26 @@ alternative scenarios.
   - Gross (DBGG) and net (DLSP) debt.
   - *(v1.1)* Annual decomposition of the change in debt into interest,
     growth, primary and stock-flow effects.
+  - *(v1.2)* Composition of federal debt held by the market by indexer
+    (Selic, fixed rate, IPCA, FX) and what a 1 pp higher Selic costs in
+    interest, in % of GDP.
 - **Simulator.**
   - Sliders for r, g, pb and initial debt.
   - Base, optimistic and stress scenarios.
   - The primary balance needed to stabilise debt.
   - A deterministic path and a Monte Carlo fan chart: 1,000 paths with
     correlated r–g shocks, p10–p90 and p25–p75 bands.
+  - *(v1.2)* Paths instead of constants: the real rate converging to a
+    neutral level in N years (the box then also shows the stabilising
+    primary at the neutral rate), a primary ramp to a target, or the PLDO
+    2027 targets.
+  - *(v1.2)* Optional risk-premium feedback: the real rate rises by β basis
+    points for each point of debt above the start.
+  - *(v1.2)* A share link that reopens the simulator with the same
+    parameters, and PNG export of the chart with the scenario printed on it.
+- **Peers** *(v1.2)*. Brazil against 11 emerging and 2 advanced economies
+  (IMF Fiscal Monitor and WEO, October 2026): gross debt in 2026 and 2031,
+  and interest paid versus growth.
 - **Methodology.** The full [methodology](docs/methodology.md), rendered.
 
 The interface switches between Portuguese and English.
@@ -120,6 +134,21 @@ SGS metadata before any calculation.
 | `gdp_12m` | 4382 | GDP, 12-month sum, current prices | R$ million |
 | `ipca` | 433 | IPCA consumer price index | % m/m |
 | `selic` | 432 | Selic policy rate target (end of month) | % p.a. |
+| `dpmf_selic_share` | 4177 | Federal debt held by market, Selic-linked share | % |
+| `dpmf_pre_share` | 4178 | Federal debt held by market, fixed-rate share | % |
+| `dpmf_fx_share` | 4173 | Federal debt held by market, FX-linked share | % |
+| `dpmf_ntnb` | 10642 | Federal debt held by market, NTN-B (IPCA) stock | R$ million |
+| `dpmf_market` | 4154 | Federal debt held by market, total stock | R$ million |
+
+Peer comparison: IMF DataMapper, October 2026 vintage, committed in
+`data/imf_peers.csv` (`G_XWDG_G01_GDP_PT`, `GGXONLB_G01_GDP_PT`,
+`GGXCNL_G01_GDP_PT`, `NGDP_RPCH`). Refresh with
+`python -m br_debt.international --refresh`.
+
+LDO targets: PLDO 2027, sent to Congress in April 2026 (central government,
+0.50% / 1.00% / 1.25% / 1.50% of GDP in 2027–2030). They live in
+`LDO_TARGETS` in `src/br_debt/projection.py`; edit them when a new LDO comes
+out.
 
 ## Methodology in brief
 
@@ -167,9 +196,14 @@ Full equations and caveats: [docs/methodology.md](docs/methodology.md).
   to DBGG and is flagged as an approximation.
 - **Swap results.** Central bank FX swap results enter nominal interest. This
   pushed the 2015 implicit rate to 25.6%.
-- **Exogenous inputs.** r, g and pb are exogenous. There is no feedback from
-  debt to the risk premium yet, and Monte Carlo shocks are independent across
-  years.
+- **Exogenous inputs.** r, g and pb are exogenous by default. The optional
+  risk-premium feedback is linear and hits the whole stock at once, so it is
+  an upper bound on speed. Monte Carlo shocks are independent across years.
+- **LDO targets vs. this dashboard.** The targets cover the central
+  government and exclude part of court-ordered payments; the dashboard uses
+  the consolidated public sector.
+- **Selic exposure is a floor.** It covers securities held by the market
+  only; central bank repos also pay the Selic.
 - **Not a forecast.** This is an educational sensitivity tool, not an official
   forecast. See the National Treasury and the IFI for official projections.
 
@@ -203,6 +237,9 @@ src/br_debt/data.py     download, validation, parquet cache, metadata check
 src/br_debt/debt.py     identities: implicit rate, r − g, pb*, primary gap
 src/br_debt/projection.py  scenarios, Monte Carlo, fan chart
 src/br_debt/decomposition.py  annual decomposition of debt changes (v1.1)
+src/br_debt/composition.py    debt composition by indexer, Selic exposure (v1.2)
+src/br_debt/international.py  IMF peer comparison (v1.2)
+data/imf_peers.csv      IMF snapshot, October 2026 vintage
 docs/methodology.md     full methodology
 docs/paper.md, paper.pdf  academic paper (PT, English abstract)
 scripts/build_paper.py  rebuilds the paper PDF
@@ -225,6 +262,17 @@ Usa apenas dados públicos do SGS do Banco Central.
 - A decomposição anual (v1.1) mostra que o efeito juros eleva a dívida
   líquida em 2 a 5 p.p. do PIB por ano. O ajuste patrimonial é dominado pelo
   câmbio.
+
+**Novidades da v1.2:**
+
+- Trajetórias no simulador: juro convergindo ao neutro, rampa de primário
+  ou metas do PLDO 2027.
+- Prêmio de risco opcional, que sobe com a dívida.
+- Link que reabre o simulador com o mesmo cenário e exportação do gráfico
+  em PNG.
+- Composição da dívida federal em mercado por indexador e o custo de 1 p.p.
+  de Selic.
+- Comparação com emergentes pelos dados do FMI (out/2026).
 
 **App online:** https://br-debt-dynamics.streamlit.app
 

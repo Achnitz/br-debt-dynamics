@@ -125,18 +125,66 @@ Todas as séries vêm do SGS do Banco Central do Brasil (códigos no README).
    PIB subiu mais que o IPCA com o choque de commodities.
 5. **Defasagens.** Fluxos de 12 meses são comparados com estoques de fim de
    período ou médios; pequenos descasamentos de tempo ficam no resíduo.
-6. **r e g exógenos.** As projeções tratam $r$, $g$ e $pb$ como exógenos. Na
-   prática, o prêmio de risco sobe com a dívida e com a perda de
-   credibilidade fiscal, de modo que $r$ é parcialmente endógeno a $d$. Uma
-   regra de retroalimentação está no roteiro do projeto.
+6. **r e g exógenos.** Por padrão, as projeções tratam $r$, $g$ e $pb$ como
+   exógenos. Na prática, o prêmio de risco sobe com a dívida e com a perda
+   de credibilidade fiscal, de modo que $r$ é parcialmente endógeno a $d$.
+   Desde a v1.2, o simulador tem uma retroalimentação linear opcional
+   (seção 7), desligada por padrão.
 7. **Não é previsão.** O simulador é uma ferramenta educacional para
    explorar sensibilidades, não uma projeção oficial. Para visões oficiais,
    consulte o Tesouro Nacional e a IFI (Instituição Fiscal Independente).
 
+## 7. Trajetórias, prêmio de risco e comparação (v1.2)
+
+**Trajetórias.** O simulador aceita um valor por ano para $r$ e $pb$.
+
+- *Juro convergindo ao neutro:* $r_t = r_0 + (r^n - r_0)\min(t/N, 1)$, uma
+  reta que chega ao juro real neutro $r^n$ no ano $N$ e fica nele. O quadro
+  mostra também o $pb^*$ calculado com $r^n$, que é o número do debate
+  "1,7% contra 5,5%": o esforço necessário quando o juro normaliza.
+- *Rampa de primário:* a mesma regra linear, do $pb$ atual até um alvo.
+- *Metas da LDO:* metas de primário do governo central no PLDO 2027
+  (abril de 2026): 0,50% do PIB em 2027, 1,00% em 2028, 1,25% em 2029 e
+  1,50% em 2030, mantida depois disso. A meta é do governo central e
+  desconta parte dos precatórios, enquanto o painel usa o setor público
+  consolidado. É uma trajetória de referência.
+
+**Prêmio de risco.** Com retroalimentação $\beta$, o juro de cada ano é
+$r_t + \beta\,(d_t - d_0)$. $\beta$ entra em pontos-base de juro real por
+ponto percentual de dívida (4 p.b./p.p. equivale a $\beta = 0{,}04$). O
+efeito atinge todo o estoque de uma vez, então é um limite superior para a
+velocidade com que o prêmio chega à taxa efetiva. Laubach (2009) estima de 3
+a 4 p.b. por p.p. para os EUA; Baldacci e Kumar (2010) acham efeitos maiores
+quando a situação fiscal inicial é pior. O Monte Carlo aplica a mesma regra
+em cada trajetória.
+
+**Composição por indexador.** As participações no estoque de títulos
+federais em mercado (DPMFi) vêm das séries SGS 4177 (Selic), 4178
+(prefixado) e 4173 (câmbio). O SGS não tem série de participação dos
+títulos atrelados ao IPCA, então essa fatia é o estoque de NTN-B (10642)
+sobre o total em mercado (4154); o resto (IGP-M, TR) vira "outros". A
+exposição à Selic é o estoque atrelado à Selic em % do PIB; uma Selic 1 p.p.
+mais alta soma esse valor dividido por 100 aos juros anuais. As
+compromissadas do BC também pagam Selic e não entram na conta, então a
+exposição é um piso.
+
+**Comparação internacional.** FMI DataMapper, safra de outubro de 2026:
+dívida bruta e resultado primário do governo geral (Fiscal Monitor),
+resultado nominal (Fiscal Monitor) e crescimento real (WEO). Juros =
+primário − nominal. O conceito de dívida bruta do FMI inclui as
+compromissadas do BC no caso do Brasil, por isso supera a DBGG. A base fica
+em `data/imf_peers.csv` e é refeita com
+`python -m br_debt.international --refresh`.
+
 ## Referências
 
+- Baldacci, E., & Kumar, M. S. (2010). Fiscal Deficits, Public Debt, and
+  Sovereign Bond Yields. IMF Working Paper 10/184.
 - Blanchard, O. (2019). Public Debt and Low Interest Rates. *American
   Economic Review*, 109(4), 1197–1229.
+- Laubach, T. (2009). New Evidence on the Interest Rate Effects of Budget
+  Deficits and Debt. *Journal of the European Economic Association*, 7(4),
+  858–885.
 - Domar, E. (1944). The "Burden of the Debt" and the National Income.
   *American Economic Review*, 34(4), 798–827.
 - Banco Central do Brasil. Estatísticas fiscais: notas metodológicas.

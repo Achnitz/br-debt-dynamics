@@ -33,18 +33,64 @@ def _as_path(x, years: int, name: str) -> np.ndarray:
     return arr
 
 
-def project(d0: float, r, g, pb, years: int = YEARS) -> pd.Series:
+def project(d0: float, r, g, pb, years: int = YEARS, premium: float = 0.0) -> pd.Series:
     """Project the debt ratio for ``years`` years.
 
     ``r``, ``g`` and ``pb`` are scalars (held constant) or arrays with one value
-    per projected year. Returns a Series indexed 0…years, with ``d0`` at 0.
+    per projected year. ``premium`` is the risk-premium feedback: each year the
+    real rate is ``r[t] + premium · (d[t] − d0)`` (see :func:`premium_rate`).
+    Returns a Series indexed 0…years, with ``d0`` at 0.
     """
     r_, g_, pb_ = (_as_path(v, years, n) for v, n in ((r, "r"), (g, "g"), (pb, "pb")))
     d = np.empty(years + 1)
     d[0] = d0
     for t in range(years):
-        d[t + 1] = d[t] * growth_adjusted_factor(r_[t], g_[t]) - pb_[t]
+        rt = premium_rate(r_[t], d[t], d0, premium)
+        d[t + 1] = d[t] * growth_adjusted_factor(rt, g_[t]) - pb_[t]
     return pd.Series(d, index=pd.RangeIndex(years + 1, name="year"), name="d")
+
+
+# --------------------------------------------------------------------------- #
+# Paths and risk-premium feedback
+# --------------------------------------------------------------------------- #
+
+# Central-government primary targets in the PLDO 2027 (sent to Congress on
+# 15 April 2026): 0.50% of GDP in 2027, 1.00% in 2028, 1.25% in 2029 and
+# 1.50% in 2030. Decimal fractions. Edit when a new LDO is published.
+LDO_TARGETS: dict[int, float] = {2027: 0.005, 2028: 0.010, 2029: 0.0125, 2030: 0.015}
+LDO_SOURCE = "PLDO 2027, Anexo IV.2 (abr/2026)"
+
+
+def glide(start: float, end: float, n: int, years: int = YEARS) -> np.ndarray:
+    """Linear path from ``start`` that reaches ``end`` in year ``n`` and stays there.
+
+    Year 1 is the first projected year. ``n = 0`` jumps to ``end`` at once.
+    """
+    if n <= 0:
+        return np.full(years, float(end))
+    w = np.minimum(np.arange(1, years + 1) / n, 1.0)
+    return start + (end - start) * w
+
+
+def ldo_path(pb0: float, first_year: int, years: int = YEARS, targets: dict[int, float] = LDO_TARGETS) -> np.ndarray:
+    """Primary balance path that follows the LDO targets.
+
+    Years before the first target keep ``pb0``; years after the last target
+    hold the last one. ``first_year`` is the calendar year of projection year 1.
+    """
+    last_t = max(targets)
+    return np.array([targets.get(min(y, last_t), pb0) for y in range(first_year, first_year + years)])
+
+
+def premium_rate(r, d, d0, premium: float):
+    """Real rate with debt feedback: ``r + premium · (d − d0)``.
+
+    ``premium`` is in rate points per point of debt/GDP (decimal): 0.04 means
+    +4 basis points of real rate for each 1 p.p. of debt above the starting
+    level. It applies to the whole stock at once, so it is an upper bound on
+    how fast the premium reaches the effective rate.
+    """
+    return r + premium * (d - d0)
 
 
 # --------------------------------------------------------------------------- #
@@ -54,12 +100,16 @@ def project(d0: float, r, g, pb, years: int = YEARS) -> pd.Series:
 
 @dataclass(frozen=True)
 class Inputs:
-    """Inputs of a projection, in decimal fractions."""
+    """Inputs of a projection, in decimal fractions.
+
+    ``r``, ``g`` and ``pb`` are scalars or per-year paths (see :func:`project`).
+    """
 
     d0: float
-    r: float
-    g: float
-    pb: float
+    r: float | np.ndarray
+    g: float | np.ndarray
+    pb: float | np.ndarray
+    premium: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -155,18 +205,21 @@ def simulate(
 
     Each year draws (r, g) from a bivariate normal centred on the scenario
     values with the historical covariance, and pb from an independent normal.
-    Shocks are i.i.d. across years.
+    Shocks are i.i.d. across years. Per-year paths in ``inputs`` shift the
+    centre of the draws year by year, and ``inputs.premium`` adds the same
+    debt feedback as :func:`project`.
     """
     rng = np.random.default_rng(seed)
     eps_rg = rng.multivariate_normal(np.zeros(2), shocks.cov_rg(), size=(n_paths, years))
-    r = inputs.r + eps_rg[..., 0]
-    g = inputs.g + eps_rg[..., 1]
-    pb = inputs.pb + shocks.sd_pb * rng.standard_normal((n_paths, years))
+    r = _as_path(inputs.r, years, "r") + eps_rg[..., 0]
+    g = _as_path(inputs.g, years, "g") + eps_rg[..., 1]
+    pb = _as_path(inputs.pb, years, "pb") + shocks.sd_pb * rng.standard_normal((n_paths, years))
 
     d = np.empty((n_paths, years + 1))
     d[:, 0] = inputs.d0
     for t in range(years):
-        d[:, t + 1] = d[:, t] * growth_adjusted_factor(r[:, t], g[:, t]) - pb[:, t]
+        rt = premium_rate(r[:, t], d[:, t], inputs.d0, inputs.premium)
+        d[:, t + 1] = d[:, t] * growth_adjusted_factor(rt, g[:, t]) - pb[:, t]
     return d
 
 

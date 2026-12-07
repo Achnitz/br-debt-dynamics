@@ -110,6 +110,57 @@ SERIES: dict[str, SGSSeries] = {
             frequency="daily",
             transform="monthly_last",
         ),
+        SGSSeries(
+            key="dpmf_selic_share",
+            code=4177,
+            official_name="Dívida mobiliária - Participação por indexador - Posição em carteira - Over/Selic",
+            description="Federal securities held by the market, share indexed to the Selic (LFT)",
+            unit="%",
+            frequency="monthly",
+            transform="level",
+        ),
+        SGSSeries(
+            key="dpmf_pre_share",
+            code=4178,
+            official_name="Dívida mobiliária - Participação por indexador - Posição em carteira - Prefixado",
+            description="Federal securities held by the market, fixed-rate share (LTN, NTN-F)",
+            unit="%",
+            frequency="monthly",
+            transform="level",
+        ),
+        SGSSeries(
+            key="dpmf_fx_share",
+            code=4173,
+            official_name="Dívida mobiliária - Participação por indexador - Posição em carteira - Câmbio",
+            description="Federal securities held by the market, FX-linked share",
+            unit="%",
+            frequency="monthly",
+            transform="level",
+        ),
+        SGSSeries(
+            key="dpmf_ntnb",
+            code=10642,
+            official_name=(
+                "Dívida mobiliária federal (saldos) - Posição em carteira - "
+                "Título indexado ao IPC-A - NTN-B"
+            ),
+            description="Federal securities held by the market, IPCA-linked (NTN-B) stock",
+            unit="R$ million",
+            frequency="monthly",
+            transform="level",
+        ),
+        SGSSeries(
+            key="dpmf_market",
+            code=4154,
+            official_name=(
+                "Dívida mobiliária (Saldos) - Títulos do Tesouro Nacional-posição "
+                "em carteira - Total em mercado"
+            ),
+            description="Federal securities held by the market, total stock",
+            unit="R$ million",
+            frequency="monthly",
+            transform="level",
+        ),
     ]
 }
 
